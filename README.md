@@ -5,8 +5,8 @@ Experiencia navideña original para crear un árbol personal, compartirlo y reci
 ## Uso
 1. Crea tu árbol y guarda tu código de acceso en un lugar seguro.
 2. Comparte únicamente el enlace público del árbol.
-3. Las visitas pueden dejar un regalo y su carta. El titular con código privado puede leer sus cartas a partir de la apertura; los remitentes reciben un aviso explícito de que la administradora también podrá consultarlas en su hoja privada. Otros visitantes no ven las cartas.
-4. Actualiza la lista de regalos desde tu árbol.
+3. Las visitas pueden diseñar una caja (forma, papel, color y cinta), verla antes de enviarla y dejar su carta. El enlace con `visita=1` permite probar la vista de invitados incluso desde el navegador del titular. El titular con código privado puede leer sus cartas a partir de la apertura; los remitentes reciben un aviso explícito de que la administradora también podrá consultarlas en su hoja privada. Otros visitantes no ven las cartas.
+4. Actualiza la lista de regalos desde tu árbol. Cuando se habilite la apertura, toca un regalo y desata su cinta para leer la carta.
 
 ## Arquitectura
 - **GitHub Pages:** interfaz estática (HTML, CSS, JS), sin credenciales.

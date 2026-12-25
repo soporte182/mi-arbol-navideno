@@ -1,6 +1,9 @@
 const PAGE_ORIGIN = 'https://soporte182.github.io';
 const THEMES = new Set(['bosque','aurora','nieve']);
 const WRAPS = new Set(['carmesi','dorado','menta','rosa','azul','marfil']);
+const SHAPES = new Set(['classic','tall','flat','round']);
+const FINISHES = new Set(['solid','stars','dots','stripes','shimmer']);
+const RIBBONS = new Set(['auto','gold','ivory','pine','silver','rose','navy']);
 const ID = /^[A-Za-z0-9_-]{16}$/;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const MAX_GIFTS=200;
@@ -15,8 +18,8 @@ function equal(a,b){if(a.length!==b.length)return false;let n=0;for(let i=0;i<a.
 function clean(value,max){return typeof value==='string'?value.trim().slice(0,max+1):''}
 async function body(req){const length=Number(req.headers.get('Content-Length')||0);if(length>10000)throw new Error('too_large');const text=await req.text();if(text.length>10000)throw new Error('too_large');return JSON.parse(text)}
 async function getTree(db,id){return db.prepare('SELECT id, name, theme, unlock_at, token_hash FROM trees WHERE id=?').bind(id).first()}
-async function projectTree(db,row,owner=false){const count=await db.prepare('SELECT COUNT(*) AS n FROM gifts WHERE tree_id=?').bind(row.id).first();const unlocked=Date.now()>=row.unlock_at;let query='SELECT id, wrap FROM gifts WHERE tree_id=? ORDER BY created_at ASC, id ASC LIMIT 200';
- if(owner&&unlocked)query='SELECT id, wrap, sender, message FROM gifts WHERE tree_id=? ORDER BY created_at ASC, id ASC LIMIT 200';
+async function projectTree(db,row,owner=false){const count=await db.prepare('SELECT COUNT(*) AS n FROM gifts WHERE tree_id=?').bind(row.id).first();const unlocked=Date.now()>=row.unlock_at;let query='SELECT id, wrap, shape, finish, ribbon FROM gifts WHERE tree_id=? ORDER BY created_at ASC, id ASC LIMIT 200';
+ if(owner&&unlocked)query='SELECT id, wrap, shape, finish, ribbon, sender, message FROM gifts WHERE tree_id=? ORDER BY created_at ASC, id ASC LIMIT 200';
  const found=await db.prepare(query).bind(row.id).all();return {id:row.id,name:row.name,theme:row.theme,unlockAt:row.unlock_at,unlocked,count:Number(count.n),gifts:found.results};}
 // Google-signed ID tokens from the one authorized, spreadsheet-bound script only.
 let googleKeys;
@@ -48,7 +51,7 @@ async function exportAdmin(req,env,url){
  if(!Number.isSafeInteger(offset)||offset<0||!['trees','gifts'].includes(kind))return fail(req,'Consulta no válida.');
  const sql=kind==='trees'
    ? 'SELECT t.id,t.name,t.theme,t.created_at,t.unlock_at,(SELECT COUNT(*) FROM gifts g WHERE g.tree_id=t.id) AS gifts FROM trees t ORDER BY t.created_at,t.id LIMIT ? OFFSET ?'
-   : 'SELECT g.id,g.tree_id,t.name AS tree_name,g.created_at,g.wrap,t.unlock_at,g.admin_export,CASE WHEN g.admin_export=1 THEN g.sender ELSE NULL END AS sender,CASE WHEN g.admin_export=1 THEN g.message ELSE NULL END AS message FROM gifts g JOIN trees t ON t.id=g.tree_id ORDER BY g.created_at,g.id LIMIT ? OFFSET ?';
+   : 'SELECT g.id,g.tree_id,t.name AS tree_name,g.created_at,g.wrap,g.shape,g.finish,g.ribbon,t.unlock_at,g.admin_export,CASE WHEN g.admin_export=1 THEN g.sender ELSE NULL END AS sender,CASE WHEN g.admin_export=1 THEN g.message ELSE NULL END AS message FROM gifts g JOIN trees t ON t.id=g.tree_id ORDER BY g.created_at,g.id LIMIT ? OFFSET ?';
  const result=await env.DB.prepare(sql).bind(limit+1,offset).all();
  return json(req,{rows:result.results.slice(0,limit),next:result.results.length>limit?offset+limit:null});
 }
@@ -82,9 +85,9 @@ async function route(req,env){
  if(req.method==='POST'&&action==='gifts'){
    let input;try{input=await body(req)}catch{return fail(req,'Solicitud no válida.')}
    if(!input||typeof input!=='object')return fail(req,'Solicitud no válida.');
-   const sender=clean(input.sender,48),message=clean(input.message,700),wrap=input.wrap;
-   if(input.website||!sender||sender.length>48||!message||message.length>700||!WRAPS.has(wrap))return fail(req,'Completa tu nombre, mensaje y envoltorio.');
-   const result=await db.prepare('INSERT INTO gifts (id,tree_id,sender,message,wrap,created_at,admin_export) SELECT ?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM gifts WHERE tree_id=?) < ?').bind(random(12),id,sender,message,wrap,Date.now(),input.adminAccepted===true?1:0,id,MAX_GIFTS).run();
+   const sender=clean(input.sender,48),message=clean(input.message,700),wrap=input.wrap,shape=input.shape??'classic',finish=input.finish??'solid',ribbon=input.ribbon??'auto';
+   if(input.website||!sender||sender.length>48||!message||message.length>700||!WRAPS.has(wrap)||!SHAPES.has(shape)||!FINISHES.has(finish)||!RIBBONS.has(ribbon))return fail(req,'Completa tu nombre, mensaje y elige un diseño válido.');
+   const result=await db.prepare('INSERT INTO gifts (id,tree_id,sender,message,wrap,created_at,admin_export,shape,finish,ribbon) SELECT ?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM gifts WHERE tree_id=?) < ?').bind(random(12),id,sender,message,wrap,Date.now(),input.adminAccepted===true?1:0,shape,finish,ribbon,id,MAX_GIFTS).run();
    if(!result.meta?.changes)return fail(req,'Este árbol llegó al máximo de 200 regalos.',409);
    return json(req,await projectTree(db,row),201);
  }
