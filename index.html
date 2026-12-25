@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6efe2"><meta name="description" content="Un árbol navideño para recibir cartas y deseos de las personas que quieres.">
 <title>Bosque de Luz · Tu Navidad</title>
-<link rel="stylesheet" href="style.css?v=2">
-<script src="config.js?v=2" defer></script><script src="app.js?v=2" defer></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script src="config.js?v=3" defer></script><script src="app.js?v=3" defer></script>
 </head>
 <body>
 <header class="header"><a class="brand" href="./"><span class="brand-icon" aria-hidden="true">✦</span>Bosque de <em>Luz</em></a><button class="quiet" id="recover">Mis árboles <span aria-hidden="true">✉</span></button></header>
@@ -34,9 +34,10 @@
 <label for="message">Tu carta</label><textarea id="message" maxlength="700" rows="4" required placeholder="Escribe un mensaje que le dibuje una sonrisa..."></textarea><div class="charcount" id="charCount">0 / 700</div>
 <label>Elige el envoltorio</label><div id="wraps" class="themes wrap-options" role="group" aria-label="Envoltorio"></div>
 <input id="website" type="text" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
+<label class="privacy-consent"><input id="adminAccepted" type="checkbox" required><span>Entiendo que la persona dueña del árbol podrá leer mi carta en su fecha de apertura y que la administradora de Bosque de Luz también podrá revisarla en su hoja privada.</span></label>
 <button class="primary" type="submit">Dejar mi regalo <span aria-hidden="true">🎁</span></button>
 </form>
-<p class="fine">Solo la persona dueña del árbol puede leer tu carta. No incluyas datos sensibles.</p>
+<p class="fine">Otros visitantes no podrán leer tu carta. No incluyas datos sensibles.</p>
 </div>
 <div id="owner" class="panel-inner" hidden>
 <p class="eyebrow gold">TU COLECCIÓN DE REGALOS</p><h2 id="ownerTitle">Tu árbol está listo</h2><p class="muted" id="ownerDescription">Comparte el enlace con las personas que quieres.</p>

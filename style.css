@@ -112,3 +112,6 @@ dialog .close{position:absolute;top:9px;right:10px;border:0;background:transpare
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;scroll-behavior:auto!important}}
 .scene.is-tree h1{font-size:clamp(38px,4.7vw,63px);overflow-wrap:anywhere;line-height:1.08}
 @media(max-width:620px){.scene.is-tree h1{font-size:clamp(36px,9vw,48px)}}
+
+.form .privacy-consent{display:flex;gap:10px;align-items:flex-start;background:#f8efe3;border:1px solid var(--line);padding:12px;border-radius:8px;font-size:12px;line-height:1.5;font-weight:400;color:var(--muted);cursor:pointer}
+.form .privacy-consent input[type=checkbox]{width:17px;height:17px;flex:none;margin:2px 0 0;padding:0;accent-color:var(--red-dark)}

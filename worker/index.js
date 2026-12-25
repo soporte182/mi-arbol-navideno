@@ -18,6 +18,40 @@ async function getTree(db,id){return db.prepare('SELECT id, name, theme, unlock_
 async function projectTree(db,row,owner=false){const count=await db.prepare('SELECT COUNT(*) AS n FROM gifts WHERE tree_id=?').bind(row.id).first();const unlocked=Date.now()>=row.unlock_at;let query='SELECT id, wrap FROM gifts WHERE tree_id=? ORDER BY created_at ASC, id ASC LIMIT 200';
  if(owner&&unlocked)query='SELECT id, wrap, sender, message FROM gifts WHERE tree_id=? ORDER BY created_at ASC, id ASC LIMIT 200';
  const found=await db.prepare(query).bind(row.id).all();return {id:row.id,name:row.name,theme:row.theme,unlockAt:row.unlock_at,unlocked,count:Number(count.n),gifts:found.results};}
+// Google-signed ID tokens from the one authorized, spreadsheet-bound script only.
+let googleKeys;
+function decode64(s){return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))}
+function jwtJson(s){return JSON.parse(new TextDecoder().decode(decode64(s)))}
+async function authorizedAdmin(req,env){
+ if(!env.ADMIN_GOOGLE_AUD||!env.ADMIN_GOOGLE_SUB||!env.ADMIN_GOOGLE_EMAIL)return false;
+ const header=req.headers.get('Authorization')||'';
+ if(!header.startsWith('Bearer ')||header.length>8192)return false;
+ try{
+   const parts=header.slice(7).split('.');if(parts.length!==3)return false;
+   const [h,p,s]=parts,meta=jwtJson(h),claims=jwtJson(p),now=Math.floor(Date.now()/1000);
+   if(meta.alg!=='RS256'||typeof meta.kid!=='string'||!['https://accounts.google.com','accounts.google.com'].includes(claims.iss)||claims.aud!==env.ADMIN_GOOGLE_AUD||claims.sub!==env.ADMIN_GOOGLE_SUB||claims.email!==env.ADMIN_GOOGLE_EMAIL||claims.email_verified!==true||typeof claims.exp!=='number'||claims.exp<=now||typeof claims.iat!=='number'||claims.iat>now+60)return false;
+   if(!googleKeys||googleKeys.until<now||!googleKeys.keys.some(k=>k.kid===meta.kid)){
+     const response=await fetch('https://www.googleapis.com/oauth2/v3/certs',{redirect:'error'});
+     if(!response.ok)return false;
+     const data=await response.json();if(!Array.isArray(data.keys))return false;
+     googleKeys={keys:data.keys,until:now+300};
+   }
+   const jwk=googleKeys.keys.find(k=>k.kid===meta.kid&&k.kty==='RSA'&&(!k.alg||k.alg==='RS256'));
+   if(!jwk)return false;
+   const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+   return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode64(s),new TextEncoder().encode(h+'.'+p));
+ }catch{return false}
+}
+async function exportAdmin(req,env,url){
+ if(!await authorizedAdmin(req,env))return fail(req,'Acceso administrativo no autorizado.',403);
+ const kind=url.searchParams.get('kind'),offset=Number(url.searchParams.get('offset')||0),limit=200;
+ if(!Number.isSafeInteger(offset)||offset<0||!['trees','gifts'].includes(kind))return fail(req,'Consulta no válida.');
+ const sql=kind==='trees'
+   ? 'SELECT t.id,t.name,t.theme,t.created_at,t.unlock_at,(SELECT COUNT(*) FROM gifts g WHERE g.tree_id=t.id) AS gifts FROM trees t ORDER BY t.created_at,t.id LIMIT ? OFFSET ?'
+   : 'SELECT g.id,g.tree_id,t.name AS tree_name,g.created_at,g.wrap,t.unlock_at,g.admin_export,CASE WHEN g.admin_export=1 THEN g.sender ELSE NULL END AS sender,CASE WHEN g.admin_export=1 THEN g.message ELSE NULL END AS message FROM gifts g JOIN trees t ON t.id=g.tree_id ORDER BY g.created_at,g.id LIMIT ? OFFSET ?';
+ const result=await env.DB.prepare(sql).bind(limit+1,offset).all();
+ return json(req,{rows:result.results.slice(0,limit),next:result.results.length>limit?offset+limit:null});
+}
 async function route(req,env){
  const url=new URL(req.url),path=url.pathname;
  if(req.method==='OPTIONS'&&path.startsWith('/api/'))return new Response(null,{status:204,headers:cors(req)});
@@ -26,6 +60,7 @@ async function route(req,env){
  const db=env.DB;
  if(!path.startsWith('/api/'))return new Response('No encontrado',{status:404,headers:security});
  if(!db)return fail(req,'El servicio de almacenamiento no está disponible.',503);
+ if(path==='/api/admin/export'&&req.method==='GET')return exportAdmin(req,env,url);
  if(req.method==='POST'&&path==='/api/trees'){
    let input;try{input=await body(req)}catch{return fail(req,'Solicitud no válida.',400)}
    if(!input||typeof input!=='object')return fail(req,'Solicitud no válida.');
@@ -49,7 +84,7 @@ async function route(req,env){
    if(!input||typeof input!=='object')return fail(req,'Solicitud no válida.');
    const sender=clean(input.sender,48),message=clean(input.message,700),wrap=input.wrap;
    if(input.website||!sender||sender.length>48||!message||message.length>700||!WRAPS.has(wrap))return fail(req,'Completa tu nombre, mensaje y envoltorio.');
-   const result=await db.prepare('INSERT INTO gifts (id,tree_id,sender,message,wrap,created_at) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM gifts WHERE tree_id=?) < ?').bind(random(12),id,sender,message,wrap,Date.now(),id,MAX_GIFTS).run();
+   const result=await db.prepare('INSERT INTO gifts (id,tree_id,sender,message,wrap,created_at,admin_export) SELECT ?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM gifts WHERE tree_id=?) < ?').bind(random(12),id,sender,message,wrap,Date.now(),input.adminAccepted===true?1:0,id,MAX_GIFTS).run();
    if(!result.meta?.changes)return fail(req,'Este árbol llegó al máximo de 200 regalos.',409);
    return json(req,await projectTree(db,row),201);
  }
