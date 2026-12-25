@@ -1,0 +1,10 @@
+{
+  "name": "bosque-de-luz",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node --check app.js && node --check worker/index.js && node scripts/test.mjs"
+  }
+}

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102926"><meta name="description" content="Un árbol navideño para recibir cartas y deseos de las personas que quieres.">
+<title>Bosque de Luz · Tu Navidad</title>
+<link rel="stylesheet" href="style.css">
+<script src="config.js" defer></script><script src="app.js" defer></script>
+</head>
+<body>
+<header class="header"><a class="brand" href="./"><span class="brand-icon">✧</span>Bosque de <em>Luz</em></a><button class="quiet" id="recover">Mi árbol <span aria-hidden="true">✉</span></button></header>
+<main class="layout">
+<section class="scene" aria-label="Ilustración del árbol navideño">
+<div class="scene-copy"><p class="eyebrow" id="sceneKicker">UNA NAVIDAD PARA RECORDAR</p><h1 id="sceneTitle">La magia está<br>en los detalles.</h1><p id="sceneSubtitle">Una carta, un deseo, un pedacito de cariño bajo tu árbol.</p></div>
+<canvas id="tree" width="630" height="650" aria-label="Pino ilustrado con luces y regalos"></canvas>
+<div class="scene-footer"><span id="giftCount">✦</span><span id="sceneFooter">Un rincón para las personas que iluminan tu vida.</span></div>
+</section>
+<section class="panel" aria-live="polite">
+<div id="loading" class="panel-inner" hidden><span class="spinner"></span><h2>Encendiendo las luces...</h2></div>
+<div id="home" class="panel-inner">
+<p class="eyebrow gold">TU PROPIA TRADICIÓN</p><h2>Crea tu árbol</h2><p class="muted">Dale tu toque personal y deja que tus seres queridos llenen tu Navidad de buenos deseos.</p>
+<form id="createForm" class="form">
+<label for="ownerName">Tu nombre</label><input id="ownerName" maxlength="48" required placeholder="Ej. Laura" autocomplete="given-name">
+<label>Elige una decoración</label>
+<div id="themes" class="themes" role="group" aria-label="Decoración"></div>
+<label for="unlock">¿Cuándo quieres abrir tus regalos?</label>
+<select id="unlock"><option value="now">Desde hoy</option><option value="christmas">La próxima Navidad</option><option value="custom">Elegir fecha</option></select>
+<input id="customDate" type="date" hidden aria-label="Fecha de apertura">
+<button class="primary" type="submit">Crear mi árbol <span aria-hidden="true">✧</span></button>
+</form>
+<p class="fine">No necesitas crear una cuenta. Conserva tu código de acceso.</p>
+</div>
+<div id="visitor" class="panel-inner" hidden>
+<p class="eyebrow gold">UN DETALLE PARA ALGUIEN ESPECIAL</p>
+<h2 id="visitorTitle">Deja un regalo</h2><p class="muted" id="visitorDesc"></p>
+<form id="giftForm" class="form">
+<label for="senderName">Tu nombre</label><input id="senderName" maxlength="48" required placeholder="¿De parte de quién?">
+<label for="message">Tu carta</label><textarea id="message" maxlength="700" rows="4" required placeholder="Escribe un mensaje que le dibuje una sonrisa..."></textarea><div class="charcount" id="charCount">0 / 700</div>
+<label>Elige el envoltorio</label><div id="wraps" class="themes wrap-options" role="group" aria-label="Envoltorio"></div>
+<input id="website" type="text" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="primary" type="submit">Dejar mi regalo <span aria-hidden="true">🎁</span></button>
+</form>
+<p class="fine">Solo la persona dueña del árbol puede leer tu carta. No incluyas datos sensibles.</p>
+</div>
+<div id="owner" class="panel-inner" hidden>
+<p class="eyebrow gold">TU RINCÓN DE NAVIDAD</p><h2 id="ownerTitle">Tu árbol está listo</h2><p class="muted" id="ownerDescription">Comparte el enlace con las personas que quieres.</p>
+<div class="actions"><button class="primary" id="share">Compartir mi árbol <span aria-hidden="true">↗</span></button><button class="secondary" id="copyLink">Copiar enlace</button></div>
+<div class="owner-code"><div><strong>Tu código privado</strong><p>Guárdalo para recuperar tu árbol desde otro dispositivo.</p></div><button class="quiet small" id="showCode">Ver código</button></div>
+<div class="gifts-heading"><h3>Mis regalos</h3><button class="quiet small" id="refresh">Actualizar</button></div>
+<p id="giftStatus" class="muted"></p><div id="giftList" class="gift-list"></div>
+<button class="quiet back-home" id="newTree">Crear otro árbol</button>
+</div>
+<div id="success" class="panel-inner" hidden><div class="big-icon">✧</div><h2>¡Regalo entregado!</h2><p class="muted">Tu carta ya está bajo el árbol. Gracias por compartir un poquito de luz.</p><button class="primary" id="anotherGift">Dejar otro regalo</button><a class="secondary" href="./">Crear mi propio árbol</a></div>
+<div id="notFound" class="panel-inner" hidden><h2>No encontramos este árbol</h2><p class="muted">Comprueba el enlace o vuelve a intentarlo.</p><a class="primary" href="./">Volver al inicio</a></div>
+<div id="notice" role="status" class="notice" hidden></div>
+</section>
+</main>
+<footer class="footer">Hecho para compartir cariño, no solo regalos. <span>✦</span> Bosque de Luz</footer>
+<dialog id="accessDialog"><form id="accessForm" class="form"><button class="close" type="button" data-close="accessDialog" aria-label="Cerrar">×</button><p class="eyebrow gold">VUELVE A TU ÁRBOL</p><h2>Tu código privado</h2><p class="muted">Pega el código que guardaste cuando creaste tu árbol.</p><label for="accessCode">Código de acceso</label><input id="accessCode" required autocomplete="off" spellcheck="false" placeholder="Código completo"><button class="primary" type="submit">Abrir mi árbol</button><p id="accessError" class="error" role="alert"></p></form></dialog>
+<dialog id="codeDialog"><div class="dialog-inner"><button class="close" data-close="codeDialog" aria-label="Cerrar">×</button><p class="eyebrow gold">GUÁRDALO EN UN LUGAR SEGURO</p><h2>Tu acceso privado</h2><p class="muted">Este código permite leer tus cartas. No lo compartas con nadie.</p><textarea id="codeValue" readonly rows="3" aria-label="Código privado"></textarea><button class="primary" id="copyCode">Copiar código</button><button class="secondary" data-close="codeDialog">Listo</button></div></dialog>
+<dialog id="letterDialog"><div class="dialog-inner letter"><button class="close" data-close="letterDialog" aria-label="Cerrar">×</button><p class="eyebrow gold">UNA CARTA PARA TI</p><div class="big-icon">✦</div><h2 id="letterSender"></h2><p id="letterMessage"></p><button class="primary" data-close="letterDialog">Cerrar carta</button></div></dialog>
+<noscript>Activa JavaScript para crear y abrir tu árbol.</noscript>
+</body></html>
